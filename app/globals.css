@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Tokens do DESIGN.md. No Tailwind v4, cada --color-x vira classes como
+   bg-x, text-x e border-x (ex.: bg-ink, text-bronze-strong, border-line). */
+@theme {
+  --color-ink: #262626;
+  --color-ink-soft: #3a3a3a; /* item ativo e hover do menu lateral (fundo ink) */
+  --color-bronze: #b08040;
+  --color-bronze-strong: #7a5626;
+  --color-bronze-soft: #f3eadd;
+  --color-bronze-soft-escuro: #ebdfcd; /* hover do botão secundário (bege) */
+  --color-bg: #f6f5f3;
+  --color-surface: #ffffff;
+  --color-line: #e4e0da;
+  --color-muted: #6b655d;
+  --color-success: #2f7d4f;
+  --color-warning: #b7791f; /* só bolinhas e ícones: não passa no contraste como texto */
+  --color-warning-text: #8a5b14; /* versão do warning para TEXTO sobre branco */
+  --color-danger: #b42318;
+
+  /* --font-manrope é criada pelo next/font no app/layout.tsx. */
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+}
+
+/* Menu lateral recolhido (15/12/2026): o script do layout (sistema) põe
+   data-menu="recolhido" no <html> ANTES da primeira pintura, lendo o
+   localStorage. Assim o menu já nasce do tamanho certo, sem "pulo".
+   Uso: recolhido:hidden, recolhido:w-18 etc. */
+@custom-variant recolhido (&:where(html[data-menu="recolhido"] *));
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* Zoom do iPhone: o Safari amplia a página ao tocar num campo com fonte
+   menor que 16px. Os campos já usam text-base (16px) abaixo de 900px; esta
+   regra é a rede de segurança para TODOS os campos, inclusive os de telas
+   futuras. Fica fora de @layer de propósito: no Tailwind v4 as classes
+   (text-sm etc.) ficam numa camada, e CSS fora de camada sempre vence.
+   No desktop (≥ 900px), nada muda. */
+@media (max-width: 899.98px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Barra de abas fixa do celular (components/barra-abas.tsx): ao andar com
+   o Tab (ou o "próximo campo" do teclado do celular), o navegador rola a
+   página deixando esse respiro embaixo, e o campo focado nunca fica atrás
+   da barra. */
+@media (max-width: 899.98px) {
+  html {
+    scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Quem pediu ao sistema operacional "menos movimento" não vê transições. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

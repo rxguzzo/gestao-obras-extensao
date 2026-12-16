@@ -1,0 +1,68 @@
+# CI: confere cada PR (e cada push na main) antes do merge.
+# Roda o mesmo que rodamos à mão: lint, tsc, testes, build e npm audit.
+#
+# Segurança:
+# - nenhuma chave aqui. O build não lê o Supabase (sem requisição, a
+#   configuração nem é lida), então a URL e a chave pública vão como
+#   PLACEHOLDERS, só para o build não depender de segredo nenhum;
+# - permissions: só leitura do código;
+# - actions fixadas pelo commit (SHA), com a versão no comentário: uma tag
+#   pode ser movida, um SHA não.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a verificação antiga, que já não vale.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.example.com
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos (tsc)
+        # O typegen gera os tipos das rotas (RouteContext, LayoutProps) que o
+        # tsc precisa; no computador eles vêm do npm run dev ou do build.
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+
+      - name: Testes
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # Bloqueia só as dependências de PRODUÇÃO (o que vai para o servidor).
+      # As de desenvolvimento (eslint, vitest...) são revisadas à mão com
+      # "npm audit", para um
+      # alerta novo numa ferramenta de build não travar todo PR.
+      - name: Auditoria de dependências (produção)
+        run: npm audit --omit=dev --audit-level=high
